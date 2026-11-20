@@ -7,16 +7,13 @@ LIVE   WS   /ws/live               pushes a full snapshot every 2 seconds
 """
 import asyncio
 from typing import Literal
-
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 router = APIRouter()
-state = {}            # filled by main.py at startup: site, graph, history, ingestor
+state = {}
 
-
-# ---------- request bodies (validated automatically by FastAPI) ----------
-
+# request bodies (validated automatically by FastAPI)
 class Command(BaseModel):
     mode: Literal["on", "off"] | None = None
     setpoint: float | None = Field(default=None, ge=16, le=30)
@@ -29,18 +26,14 @@ class Scenario(BaseModel):
     active: bool = True
     value: int | None = None
 
-
-# ---------- read the twin ----------
-
+# read the twin
 @router.get("/api/rooms")
 def rooms():
     return state["graph"].get_rooms()
 
-
 @router.get("/api/acs")
 def acs():
     return state["graph"].get_acs()
-
 
 @router.get("/api/building")
 def building():
@@ -49,11 +42,9 @@ def building():
             "openAlerts": len(analyzer.open_alerts),
             "lastMessageTs": state["ingestor"].last_message_ts}
 
-
 @router.get("/api/graph")
 def graph():
     return state["graph"].get_graph()
-
 
 @router.get("/api/alerts")
 def alerts(history: int = Query(default=0, ge=0, le=500)):
@@ -63,16 +54,13 @@ def alerts(history: int = Query(default=0, ge=0, le=500)):
         result["history"] = state["history"].get_alert_history(history)
     return result
 
-
 @router.get("/api/history")
 def history(entity: str, metric: str, minutes: int = Query(default=60, ge=1, le=24 * 60)):
     """e.g. /api/history?entity=R-201&metric=temperature&minutes=60"""
     return {"entity": entity, "metric": metric, "minutes": minutes,
             "points": state["history"].get_history(entity, metric, minutes)}
 
-
-# ---------- act on the physical system ----------
-
+# act on the physical system
 @router.post("/api/commands/{ac_id}")
 def send_command(ac_id: str, cmd: Command):
     known = {a["acId"] for a in state["site"]["centralAcs"]}
@@ -95,9 +83,7 @@ def send_scenario(scenario: Scenario):
         raise HTTPException(status_code=503, detail="MQTT broker not reachable")
     return {"sent": True, "scenario": payload}
 
-
-# ---------- live updates ----------
-
+# live updates
 def snapshot():
     analyzer = state["ingestor"].analyzer
     return {
@@ -107,8 +93,6 @@ def snapshot():
         "building": state["graph"].get_building(),
         "alerts": list(analyzer.open_alerts.values()),
     }
-
-
 @router.websocket("/ws/live")
 async def live(ws: WebSocket):
     await ws.accept()

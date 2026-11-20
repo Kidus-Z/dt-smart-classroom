@@ -52,7 +52,6 @@ def evaluate(y_true, y_pred):
         "overheat_precision": caught / max(1, hot_pred.sum()),    # warnings that were right
     }
 
-
 # STEP 2: train two models
 models = {
     "Linear Regression": LinearRegression(),

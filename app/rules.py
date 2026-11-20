@@ -8,20 +8,16 @@ resolves alerts. Results are written back to the twin graph (so the twin
 from collections import deque
 from datetime import datetime
 
-
 def minutes_between(earlier, later):
     return (datetime.fromisoformat(later) - datetime.fromisoformat(earlier)).total_seconds() / 60
-
 
 def minute_of_day(ts):
     t = datetime.fromisoformat(ts)
     return t.hour * 60 + t.minute
 
-
 def hhmm(text):
     h, m = text.split(":")
     return int(h) * 60 + int(m)
-
 
 def comfort_score(room, target_temp, th):
     """0-100. Starts at 100 and loses points for heat/cold, stale air and bad humidity."""
@@ -77,8 +73,7 @@ class Analyzer:
         self.ac_rooms = graph.load_ac_rooms()
         self.room_ac = {room: ac for ac, rooms in self.ac_rooms.items() for room in rooms}
 
-    # ---------- alerts ----------
-
+    # alerts
     def is_open(self, alert_type, entity_id):
         return f"{alert_type}-{entity_id}" in self.open_alerts
 
@@ -97,8 +92,7 @@ class Analyzer:
             self.history.resolve_alert(alert_id, ts)
             print(f"[RESOLVED] {alert_id}")
 
-    # ---------- ML forecast ----------
-
+    # ML forecast
     def upcoming_occupancy(self, room_id, ts, horizon=15):
         """Expected people in this room `horizon` minutes from now, from the timetable."""
         later = minute_of_day(ts) + horizon
@@ -124,8 +118,7 @@ class Analyzer:
             "outdoor_temp_c": self.outdoor_temp,
         })
 
-    # ---------- rooms ----------
-
+    # rooms
     def on_room(self, room_id, new_values, ts):
         room = self.rooms[room_id]
         room.update(new_values)
@@ -190,8 +183,7 @@ class Analyzer:
         self.graph.update_room(room_id, props)
         self.history.insert_derived(rows)
 
-    # ---------- AC units ----------
-
+    # AC units
     def on_ac(self, ac_id, new_values, ts):
         ac = self.acs[ac_id]
         ac.update(new_values)

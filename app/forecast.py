@@ -4,10 +4,8 @@ Loads the model trained by ml/train_model.py and predicts a room's
 temperature 15 minutes ahead from the twin's current state.
 """
 from pathlib import Path
-
 import joblib
 import pandas as pd
-
 
 class Forecaster:
     def __init__(self, model_path):

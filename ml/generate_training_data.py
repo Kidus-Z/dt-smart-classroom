@@ -11,12 +11,10 @@ import json
 import random
 import sys
 from pathlib import Path
-
 import pandas as pd
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "simulator"))
-from model import SiteModel, hhmm_to_min          # noqa: E402
+from model import SiteModel, hhmm_to_min
 
 SITE = json.loads((ROOT / "config" / "site.json").read_text())
 DAYS = 40
@@ -33,12 +31,10 @@ def upcoming_occupancy(room_id, minute):
             return s["expectedAttendance"]
     return 0
 
-
 def simulate_day(day):
     rng = random.Random(day)
     model = SiteModel(SITE, start_minute=6 * 60, seed=day)
     room_of_vent = {v["roomId"]: v["acId"] for v in SITE["vents"]}
-
     # random events for this day, so the data includes problems
     events = []
     if rng.random() < 0.5:
@@ -78,14 +74,12 @@ def simulate_day(day):
     df["temp_in_15min"] = df.groupby("room_id")["temp_now"].shift(-HORIZON)
     return df.dropna(subset=["temp_in_15min"]).drop(columns=["true_temp"])
 
-
 def main():
     df = pd.concat([simulate_day(d) for d in range(DAYS)], ignore_index=True)
     out = ROOT / "ml" / "training_data.csv"
     df.to_csv(out, index=False)
     print(f"Simulated {DAYS} days -> {len(df)} rows saved to {out}")
     print(df.head())
-
 
 if __name__ == "__main__":
     main()

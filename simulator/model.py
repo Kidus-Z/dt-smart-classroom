@@ -57,7 +57,7 @@ class SiteModel:
         self.outdoor_temp = 27.0
         self.outdoor_humidity = 55.0
 
-    # ---------- inputs (scenarios and commands) ----------
+    # inputs (scenarios and commands)
     def apply_command(self, ac_id, cmd):
         ac = self.acs[ac_id]
         if "mode" in cmd:
@@ -83,7 +83,7 @@ class SiteModel:
         else:
             raise ValueError(f"unknown scenario {name}")
 
-    # ---------- helpers ----------
+    # helpers
     def expected_attendance(self, room_id):
         for s in self.sessions:
             if s["roomId"] != room_id:
@@ -99,7 +99,7 @@ class SiteModel:
         sched = self.site["bmsSchedule"]
         return hhmm_to_min(sched["acOnTime"]) <= self.minute < hhmm_to_min(sched["acOffTime"])
 
-    # ---------- one simulated minute ----------
+    # one simulated minute
     def step(self):
         rng = self.rng
         hour = self.minute / 60

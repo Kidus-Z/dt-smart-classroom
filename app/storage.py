@@ -4,10 +4,8 @@ GraphStore   -> Memgraph:    the twin's current state (hot)
 HistoryStore -> TimescaleDB: every reading over time (warm)
 """
 import json
-
 import psycopg
 from neo4j import GraphDatabase
-
 
 class GraphStore:
     def __init__(self, uri):
@@ -79,8 +77,7 @@ class GraphStore:
         with self.driver.session() as session:
             session.run("MATCH (b:Building) SET b += $props", props=props).consume()
 
-    # ---------- reads for the API ----------
-
+    # reads for the API
     def get_rooms(self):
         """Every room's properties plus the AC that serves it."""
         query = """
@@ -155,7 +152,7 @@ class HistoryStore:
         try:
             self.conn.execute("SELECT create_hypertable('derived_metrics', 'time', if_not_exists => TRUE)")
         except psycopg.Error:
-            pass        # plain PostgreSQL without the TimescaleDB extension: a normal table is fine
+            pass
 
     def close(self):
         self.conn.close()
@@ -186,8 +183,7 @@ class HistoryStore:
         self.conn.execute("UPDATE alert_log SET resolved_at = %s WHERE alert_id = %s AND resolved_at IS NULL",
                           (ts, alert_id))
 
-    # ---------- reads for the API (each opens its own short connection) ----------
-
+    # reads for the API (each opens its own short connection)
     def get_history(self, entity_id, metric, minutes):
         """The last `minutes` of one metric for one room/AC, measured back from its newest reading."""
         table = "derived_metrics" if metric in self.DERIVED else "sensor_readings"

@@ -42,8 +42,7 @@ class Simulator:
         self.client = None
         self.sent = 0
 
-    # ---------- MQTT ----------
-
+    # MQTT
     def connect(self):
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="dt-simulator")
         self.client.on_connect = self.on_connect
@@ -86,8 +85,7 @@ class Simulator:
         self.client.publish(topic, text, qos=qos)
         self.sent += 1
 
-    # ---------- data quality faults (so the pipeline has something to clean) ----------
-
+    # data quality faults (so the pipeline has something to clean)
     def corrupt(self, value):
         """Occasionally return a bad reading: spike or missing value."""
         if self.args.clean:
@@ -99,8 +97,7 @@ class Simulator:
             return None                                       # dropped value
         return value
 
-    # ---------- message building ----------
-
+    # message building
     def timestamp(self):
         t = self.sim_date + timedelta(days=self.model.day, minutes=self.model.minute)
         return t.strftime("%Y-%m-%dT%H:%M:%S") + "+04:00"
@@ -145,8 +142,7 @@ class Simulator:
                      {"ts": ts, "temperature": round(self.model.outdoor_temp, 2),
                       "humidity": round(self.model.outdoor_humidity, 1)})
 
-    # ---------- main loop ----------
-
+    # main loop
     def run(self):
         if not self.args.dry_run:
             self.connect()

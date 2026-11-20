@@ -5,16 +5,13 @@ reading, uses the knowledge graph to find what each sensor monitors, then
 updates the twin in Memgraph and appends the history to TimescaleDB.
 """
 import json
-
 import paho.mqtt.client as mqtt
-
 from cleaning import Cleaner
 from rules import Analyzer
 
 # sensor type -> property name on the Room / CentralAC node
 ROOM_PROPS = {"temperature": "temperature", "humidity": "humidity", "co2": "co2", "occupancy": "occupancy"}
 AC_PROPS = {"power": "powerKw", "supplyAirTemp": "supplyAirTempC"}
-
 
 class Ingestor:
     def __init__(self, graph, history, mqtt_host, mqtt_port, site, forecaster=None):
@@ -32,8 +29,7 @@ class Ingestor:
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message
 
-    # ---------- connection ----------
-
+    # connection
     def start(self):
         self.client.connect(self.host, self.port, keepalive=30)
         self.client.loop_start()
@@ -51,8 +47,7 @@ class Ingestor:
         print(f"App server connected to broker ({reason_code}), {len(self.sensor_map)} sensors known")
         client.subscribe("campus/b1/#", qos=1)
 
-    # ---------- every message ----------
-
+    # every message
     def on_message(self, client, userdata, msg):
         try:
             data = json.loads(msg.payload)
@@ -65,7 +60,7 @@ class Ingestor:
                 self.handle_ac(data)
             elif msg.topic.endswith("/weather"):
                 self.handle_weather(data)
-        except Exception as exc:              # one bad message must never stop ingestion
+        except Exception as exc:
             self.errors += 1
             print(f"Error handling {msg.topic}: {exc}")
 
@@ -84,8 +79,7 @@ class Ingestor:
                 good.append({"sensorId": sid, "type": r["type"], "value": value})
         return good, rows
 
-    # ---------- one handler per kind of message ----------
-
+    # one handler per kind of message
     def handle_room(self, data):
         ts = data["ts"]
         good, rows = self.clean_readings(data.get("readings", []), ts)

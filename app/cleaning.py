@@ -1,5 +1,4 @@
 """Data cleaning for incoming sensor readings.
-
 Every reading gets a quality label:
   good      passed all checks, used to update the twin
   missing   the sensor sent no value (null)
@@ -26,12 +25,11 @@ MAX_STEP = {
     "supplyAirTemp": 16,
 }
 
-
 class Cleaner:
     def __init__(self):
-        self.last_good = {}      # sensorId -> last accepted value
-        self.pending = {}        # sensorId -> a big jump we have not confirmed yet
-        self.last_ts = {}        # topic -> timestamp of the last message
+        self.last_good = {}
+        self.pending = {}
+        self.last_ts = {}
         self.stats = {"messages": 0, "duplicates": 0, "good": 0, "missing": 0, "rejected": 0, "unknown": 0}
 
     def is_duplicate(self, topic, ts):
