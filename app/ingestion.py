@@ -42,6 +42,11 @@ class Ingestor:
         self.client.loop_stop()
         self.client.disconnect()
 
+    def publish(self, topic, payload):
+        """Send a command from the twin back to the physical side (two-way link)."""
+        info = self.client.publish(topic, json.dumps(payload), qos=1)
+        return info.rc == mqtt.MQTT_ERR_SUCCESS
+
     def on_connect(self, client, userdata, flags, reason_code, properties):
         print(f"App server connected to broker ({reason_code}), {len(self.sensor_map)} sensors known")
         client.subscribe("campus/b1/#", qos=1)

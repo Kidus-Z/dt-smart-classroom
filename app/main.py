@@ -7,13 +7,13 @@ import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 import settings
+from api import router, state
 from forecast import Forecaster
 from ingestion import Ingestor
 from storage import GraphStore, HistoryStore
-
-state = {}
 
 
 @asynccontextmanager
@@ -32,6 +32,11 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Smart Classroom Digital Twin", lifespan=lifespan)
+
+# allow a dashboard running on another port or file (React, plain HTML, Unity WebGL) to call the API
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+app.include_router(router)
 
 
 @app.get("/health")
