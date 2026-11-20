@@ -1,0 +1,61 @@
+{
+  "building": {
+    "buildingId": "B-01",
+    "name": "RIT Dubai Academic Building",
+    "location": "Dubai Silicon Oasis"
+  },
+  "floor": {
+    "floorId": "F-02",
+    "level": 2
+  },
+  "rooms": [
+    {"roomId": "R-201", "name": "Classroom A", "type": "classroom", "capacity": 40, "areaM2": 70, "targetTempC": 23.0, "equipmentLoadKw": 0.5},
+    {"roomId": "R-202", "name": "Classroom B", "type": "classroom", "capacity": 30, "areaM2": 55, "targetTempC": 23.0, "equipmentLoadKw": 0.4},
+    {"roomId": "R-203", "name": "Computer Lab", "type": "lab", "capacity": 25, "areaM2": 60, "targetTempC": 22.0, "equipmentLoadKw": 3.0},
+    {"roomId": "R-204", "name": "Faculty Office", "type": "office", "capacity": 6, "areaM2": 25, "targetTempC": 23.0, "equipmentLoadKw": 0.3}
+  ],
+  "centralAcs": [
+    {"acId": "AC-01", "model": "Ducted split 12 kW", "ratedPowerKw": 12.0, "supplyTempSetpointC": 13.0},
+    {"acId": "AC-02", "model": "Ducted split 10 kW", "ratedPowerKw": 10.0, "supplyTempSetpointC": 13.0}
+  ],
+  "vents": [
+    {"ventId": "V-201", "acId": "AC-01", "roomId": "R-201", "maxAirflowCfm": 1200},
+    {"ventId": "V-202", "acId": "AC-01", "roomId": "R-202", "maxAirflowCfm": 900},
+    {"ventId": "V-203", "acId": "AC-02", "roomId": "R-203", "maxAirflowCfm": 1000},
+    {"ventId": "V-204", "acId": "AC-02", "roomId": "R-204", "maxAirflowCfm": 450}
+  ],
+  "sensorTypes": {
+    "room": [
+      {"suffix": "TEMP", "type": "temperature", "unit": "C", "accuracy": 0.3, "device": "Digital temperature sensor"},
+      {"suffix": "HUM", "type": "humidity", "unit": "%RH", "accuracy": 2.0, "device": "Capacitive humidity sensor"},
+      {"suffix": "CO2", "type": "co2", "unit": "ppm", "accuracy": 50.0, "device": "NDIR CO2 sensor"},
+      {"suffix": "OCC", "type": "occupancy", "unit": "people", "accuracy": 1.0, "device": "Doorway people counter"}
+    ],
+    "ac": [
+      {"suffix": "PWR", "type": "power", "unit": "kW", "accuracy": 0.05, "device": "CT clamp power meter"},
+      {"suffix": "SAT", "type": "supplyAirTemp", "unit": "C", "accuracy": 0.3, "device": "Duct temperature probe"}
+    ]
+  },
+  "bmsSchedule": {
+    "acOnTime": "07:00",
+    "acOffTime": "18:00",
+    "defaultSetpointC": 22.0
+  },
+  "classSessions": [
+    {"sessionId": "CS-01", "roomId": "R-201", "course": "EEEE-489", "startTime": "08:00", "endTime": "09:50", "expectedAttendance": 36},
+    {"sessionId": "CS-02", "roomId": "R-201", "course": "ISTE-260", "startTime": "10:00", "endTime": "11:50", "expectedAttendance": 28},
+    {"sessionId": "CS-03", "roomId": "R-201", "course": "ECON-405", "startTime": "14:00", "endTime": "15:50", "expectedAttendance": 39},
+    {"sessionId": "CS-04", "roomId": "R-202", "course": "NSSA-245", "startTime": "09:00", "endTime": "10:50", "expectedAttendance": 24},
+    {"sessionId": "CS-05", "roomId": "R-202", "course": "MATH-251", "startTime": "13:00", "endTime": "14:50", "expectedAttendance": 29},
+    {"sessionId": "CS-06", "roomId": "R-203", "course": "ISTE-230 Lab", "startTime": "08:00", "endTime": "11:50", "expectedAttendance": 22},
+    {"sessionId": "CS-07", "roomId": "R-203", "course": "CSEC-101 Lab", "startTime": "15:00", "endTime": "16:50", "expectedAttendance": 18},
+    {"sessionId": "CS-08", "roomId": "R-204", "course": "Office Hours", "startTime": "08:30", "endTime": "16:30", "expectedAttendance": 3}
+  ],
+  "thresholds": {
+    "maxTempOccupiedC": 26.0,
+    "maxCo2Ppm": 1000,
+    "humidityMinPct": 30,
+    "humidityMaxPct": 60,
+    "emptyRoomWasteMinutes": 15
+  }
+}
