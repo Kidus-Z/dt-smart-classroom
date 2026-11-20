@@ -5,11 +5,22 @@ of every room and AC in memory, computes new properties, and opens or
 resolves alerts. Results are written back to the twin graph (so the twin
 "knows" its condition) and to TimescaleDB (so we keep the history).
 """
+from collections import deque
 from datetime import datetime
 
 
 def minutes_between(earlier, later):
     return (datetime.fromisoformat(later) - datetime.fromisoformat(earlier)).total_seconds() / 60
+
+
+def minute_of_day(ts):
+    t = datetime.fromisoformat(ts)
+    return t.hour * 60 + t.minute
+
+
+def hhmm(text):
+    h, m = text.split(":")
+    return int(h) * 60 + int(m)
 
 
 def comfort_score(room, target_temp, th):
@@ -44,9 +55,13 @@ class Analyzer:
     FAULT_SUPPLY_TEMP_C = 17.0      # healthy supply air is about 13 C
     FAULT_MINUTES = 5               # must persist this long before we call it a fault
 
-    def __init__(self, site, graph, history):
+    def __init__(self, site, graph, history, forecaster=None):
         self.graph = graph
         self.history = history
+        self.forecaster = forecaster
+        self.sessions = site["classSessions"]
+        self.temp_history = {r["roomId"]: deque(maxlen=6) for r in site["rooms"]}   # last 6 minutes
+        self.outdoor_temp = None
         self.th = site["thresholds"]
         self.building_id = site["building"]["buildingId"]
         self.room_cfg = {r["roomId"]: r for r in site["rooms"]}
@@ -82,11 +97,40 @@ class Analyzer:
             self.history.resolve_alert(alert_id, ts)
             print(f"[RESOLVED] {alert_id}")
 
+    # ---------- ML forecast ----------
+
+    def upcoming_occupancy(self, room_id, ts, horizon=15):
+        """Expected people in this room `horizon` minutes from now, from the timetable."""
+        later = minute_of_day(ts) + horizon
+        for s in self.sessions:
+            if s["roomId"] == room_id and hhmm(s["startTime"]) <= later < hhmm(s["endTime"]):
+                return s["expectedAttendance"]
+        return 0
+
+    def forecast_room(self, room_id, ts):
+        if self.forecaster is None:
+            return None
+        room, hist = self.rooms[room_id], self.temp_history[room_id]
+        ac = self.acs.get(self.room_ac.get(room_id), {})
+        if not hist:
+            return None
+        return self.forecaster.predict({
+            "temp_now": hist[-1],
+            "temp_change_5min": hist[-1] - hist[0],
+            "occupancy": room.get("occupancy"),
+            "upcoming_occupancy": self.upcoming_occupancy(room_id, ts),
+            "ac_power_kw": ac.get("powerKw"),
+            "supply_air_c": ac.get("supplyAirTempC"),
+            "outdoor_temp_c": self.outdoor_temp,
+        })
+
     # ---------- rooms ----------
 
     def on_room(self, room_id, new_values, ts):
         room = self.rooms[room_id]
         room.update(new_values)
+        if "temperature" in new_values:
+            self.temp_history[room_id].append(new_values["temperature"])
         cfg, th = self.room_cfg[room_id], self.th
         temp, co2, hum, occ = room.get("temperature"), room.get("co2"), room.get("humidity"), room.get("occupancy")
 
@@ -126,9 +170,25 @@ class Analyzer:
         self.set_alert(waste, "ENERGY_WASTE", room_id, "info",
                        f"{cfg['name']} has been empty for {int(empty_min)} min while {ac_id} is cooling it", ts)
 
+        # rule 6 (predictive): the ML model expects the room to pass the limit within 15 minutes
+        predicted = self.forecast_room(room_id, ts)
+        people_now_or_soon = bool(occ) or self.upcoming_occupancy(room_id, ts) > 0
+        pred_limit = th["maxTempOccupiedC"] - (0.3 if self.is_open("PREDICTED_OVERHEAT", room_id) else 0)
+        warn = (predicted is not None and predicted > pred_limit and people_now_or_soon
+                and not self.is_open("HIGH_TEMP", room_id))
+        self.set_alert(warn, "PREDICTED_OVERHEAT", room_id, "warning",
+                       f"{cfg['name']} is forecast to reach {predicted} C within 15 min "
+                       f"(now {temp} C). Pre-cool or check {ac_id}.", ts)
+
         alert_on = any(a["entityId"] == room_id for a in self.open_alerts.values())
-        self.graph.update_room(room_id, {"comfortScore": score, "thermalState": state, "alertStatus": alert_on})
-        self.history.insert_derived([(ts, room_id, "comfortScore", score)])
+        props = {"comfortScore": score, "thermalState": state, "alertStatus": alert_on}
+        rows = [(ts, room_id, "comfortScore", score)]
+        if predicted is not None:
+            props["predictedTemp"] = predicted
+            props["predictedStatus"] = "OVERHEAT_EXPECTED" if warn else "OK"
+            rows.append((ts, room_id, "predictedTemp", predicted))
+        self.graph.update_room(room_id, props)
+        self.history.insert_derived(rows)
 
     # ---------- AC units ----------
 

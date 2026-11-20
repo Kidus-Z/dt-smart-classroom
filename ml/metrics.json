@@ -1,0 +1,26 @@
+{
+  "best_model": "Random Forest",
+  "results": {
+    "Baseline (no change)": {
+      "mse": 0.2895,
+      "mae": 0.3328,
+      "r2": 0.9223,
+      "overheat_recall": 0.8937,
+      "overheat_precision": 0.8937
+    },
+    "Linear Regression": {
+      "mse": 0.1585,
+      "mae": 0.2617,
+      "r2": 0.9575,
+      "overheat_recall": 0.9589,
+      "overheat_precision": 0.898
+    },
+    "Random Forest": {
+      "mse": 0.049,
+      "mae": 0.1333,
+      "r2": 0.9868,
+      "overheat_recall": 0.9772,
+      "overheat_precision": 0.9655
+    }
+  }
+}

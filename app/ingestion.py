@@ -17,7 +17,7 @@ AC_PROPS = {"power": "powerKw", "supplyAirTemp": "supplyAirTempC"}
 
 
 class Ingestor:
-    def __init__(self, graph, history, mqtt_host, mqtt_port, site):
+    def __init__(self, graph, history, mqtt_host, mqtt_port, site, forecaster=None):
         self.graph = graph
         self.history = history
         self.host = mqtt_host
@@ -25,7 +25,7 @@ class Ingestor:
         self.building_id = site["building"]["buildingId"]
         self.cleaner = Cleaner()
         self.sensor_map = graph.load_sensor_map()     # contextualization comes from the graph
-        self.analyzer = Analyzer(site, graph, history)
+        self.analyzer = Analyzer(site, graph, history, forecaster)
         self.last_message_ts = None
         self.errors = 0
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="dt-app-server")
@@ -111,6 +111,7 @@ class Ingestor:
 
     def handle_weather(self, data):
         ts = data["ts"]
+        self.analyzer.outdoor_temp = data.get("temperature")
         rows = [(ts, "EXT-WEATHER", self.building_id, "outdoorTemp", data.get("temperature"), "good"),
                 (ts, "EXT-WEATHER", self.building_id, "outdoorHumidity", data.get("humidity"), "good")]
         self.history.insert_readings(rows)

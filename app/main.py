@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 import settings
+from forecast import Forecaster
 from ingestion import Ingestor
 from storage import GraphStore, HistoryStore
 
@@ -20,7 +21,8 @@ async def lifespan(app):
     site = json.loads(settings.SITE_CONFIG.read_text())
     graph = GraphStore(settings.MEMGRAPH_URI)
     history = HistoryStore(settings.TIMESCALE_DSN)
-    ingestor = Ingestor(graph, history, settings.MQTT_HOST, settings.MQTT_PORT, site)
+    forecaster = Forecaster(settings.MODEL_PATH)
+    ingestor = Ingestor(graph, history, settings.MQTT_HOST, settings.MQTT_PORT, site, forecaster)
     ingestor.start()
     state.update(site=site, graph=graph, history=history, ingestor=ingestor)
     yield
