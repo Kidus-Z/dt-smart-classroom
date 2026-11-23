@@ -1,11 +1,14 @@
 """The REST + WebSocket API: how dashboards read the twin and send commands.
 
-READ   GET  /api/rooms, /api/acs, /api/building, /api/graph, /api/alerts, /api/history
+READ   GET  /api/rooms, /api/acs, /api/building, /api/graph, /api/alerts, /api/history,
+            /api/analytics/model
 WRITE  POST /api/commands/{acId}   twin -> MQTT -> physical AC (two-way link)
 DEMO   POST /api/scenarios         inject faults for the demo (simulator only)
 LIVE   WS   /ws/live               pushes a full snapshot every 2 seconds
 """
 import asyncio
+import json
+from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
@@ -13,7 +16,9 @@ from pydantic import BaseModel, Field
 router = APIRouter()
 state = {}
 
+
 # request bodies (validated automatically by FastAPI)
+
 class Command(BaseModel):
     mode: Literal["on", "off"] | None = None
     setpoint: float | None = Field(default=None, ge=16, le=30)
@@ -25,6 +30,7 @@ class Scenario(BaseModel):
     target: str
     active: bool = True
     value: int | None = None
+
 
 # read the twin
 @router.get("/api/rooms")
@@ -46,6 +52,16 @@ def building():
 def graph():
     return state["graph"].get_graph()
 
+
+@router.get("/api/analytics/model")
+def model_metrics():
+    """Offline test results of the three forecast models (written by ml/train_model.py)."""
+    path = Path(__file__).resolve().parent.parent / "ml" / "metrics.json"
+    if not path.exists():
+        raise HTTPException(404, "ml/metrics.json not found. Run ml/train_model.py first.")
+    return json.loads(path.read_text())
+
+
 @router.get("/api/alerts")
 def alerts(history: int = Query(default=0, ge=0, le=500)):
     """Open alerts; add ?history=50 to also get the last 50 from the log."""
@@ -57,10 +73,12 @@ def alerts(history: int = Query(default=0, ge=0, le=500)):
 @router.get("/api/history")
 def history(entity: str, metric: str, minutes: int = Query(default=60, ge=1, le=24 * 60)):
     """e.g. /api/history?entity=R-201&metric=temperature&minutes=60"""
-    return {"entity": entity, "metric": metric, "minutes": minutes,
-            "points": state["history"].get_history(entity, metric, minutes)}
+    now = state["ingestor"].last_message_ts          # the twin's current simulated time
+    return {"entity": entity, "metric": metric, "minutes": minutes, "until": now,
+            "points": state["history"].get_history(entity, metric, minutes, until=now)}
 
-# act on the physical system
+
+#  act on the physical system
 @router.post("/api/commands/{ac_id}")
 def send_command(ac_id: str, cmd: Command):
     known = {a["acId"] for a in state["site"]["centralAcs"]}

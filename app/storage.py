@@ -184,18 +184,21 @@ class HistoryStore:
                           (ts, alert_id))
 
     # reads for the API (each opens its own short connection)
-    def get_history(self, entity_id, metric, minutes):
-        """The last `minutes` of one metric for one room/AC, measured back from its newest reading."""
+    def get_history(self, entity_id, metric, minutes, until=None):
+        """The last `minutes` of one metric for one room/AC, ending at `until`
+        (the twin's current simulated time); if not given, at the newest reading."""
         table = "derived_metrics" if metric in self.DERIVED else "sensor_readings"
         quality = "" if table == "derived_metrics" else "AND quality = 'good'"
+        end = "%(until)s::timestamptz" if until else \
+              f"(SELECT max(time) FROM {table} WHERE entity_id = %(e)s AND metric = %(m)s)"
         query = f"""
             SELECT time, value FROM {table}
             WHERE entity_id = %(e)s AND metric = %(m)s {quality}
-              AND time > (SELECT max(time) FROM {table} WHERE entity_id = %(e)s AND metric = %(m)s)
-                         - make_interval(mins => %(min)s)
+              AND time >  {end} - make_interval(mins => %(min)s)
+              AND time <= {end}
             ORDER BY time"""
         with psycopg.connect(self.dsn) as conn:
-            rows = conn.execute(query, {"e": entity_id, "m": metric, "min": minutes}).fetchall()
+            rows = conn.execute(query, {"e": entity_id, "m": metric, "min": minutes, "until": until}).fetchall()
         return [{"time": t.isoformat(), "value": v} for t, v in rows]
 
     def get_alert_history(self, limit):
